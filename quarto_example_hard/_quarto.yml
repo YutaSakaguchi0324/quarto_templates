@@ -1,0 +1,16 @@
+title: "Quartoで出力したスライド" # スライドのタイトル
+subtitle: "株式会社アイネス総合研究所" # スライドのサブタイトル
+date: today # スライドの日付を今日の日付にする
+date-format: "YYYY[年]M[月]D[日]"
+format: pptx # powerpoint形式で出力したいので、pptxを指定
+reference-doc: reference/template_for_pandoc.pptx
+output-file: Quartoで出力したスライド.pptx # 出力ファイル名を指定
+slide-level: 2 # マークダウンの深さ2の見出しをスライドタイトルになるように明示的に指定
+toc: true # 目次を表示する
+toc-depth: 2 # マークダウンの深さ3以下の見出しは目次に表示されない
+lang: ja # 目次や図表のキャプションを日本語にする
+bibliography: reference/reference.bib # 参考文献ファイルのパスを記載
+csl: reference/ieee-with-url.csl # 参考文献スタイルファイルのパスを記載
+execute:
+  python: ".quarto-venv/Scripts/python.exe"
+  external: true

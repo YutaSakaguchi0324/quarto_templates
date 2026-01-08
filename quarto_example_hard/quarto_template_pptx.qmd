@@ -1,0 +1,223 @@
+---
+title: "Quartoで出力したスライド"
+---
+
+```{python}
+# このテンプレートにあるコードを実行する場合は、
+# pandas, tabulate, matplotlibをインストールしてください
+
+# please install pandas, tabulate, and matplotlib
+# to run the code in this template
+
+import ast
+import pandas as pd
+import matplotlib.pyplot as plt
+from pathlib import Path
+
+EMBEDDED_FILE_PATH = "embedded_files"
+
+data = [
+    {
+        "training_csv": "training_loss_vs_epoch_lr_1e-5.csv",
+        "validation_csv": "validation_loss_vs_epoch_lr_1e-5.csv",
+        "label": "lr=1e-5",
+        "color": "blue",
+    },
+    {
+        "training_csv": "training_loss_vs_epoch_lr_1e-4.csv",
+        "validation_csv": "validation_loss_vs_epoch_lr_1e-4.csv",
+        "label": "lr=1e-4",
+        "color": "orange",
+    },
+    {
+        "training_csv": "training_loss_vs_epoch_lr_5e-5.csv",
+        "validation_csv": "validation_loss_vs_epoch_lr_5e-5.csv",
+        "label": "lr=5e-5",
+        "color": "green",
+    },
+]
+
+
+class LearningCurve:
+    def __init__(self, data: list[dict]):
+        self.data_df = pd.DataFrame(data)
+        self.data_df["training_df"] = self.data_df["training_csv"].apply(
+            self.preprocess
+        )
+
+    def preprocess(self, csv_file: str) -> pd.DataFrame:
+        df = pd.read_csv(Path(EMBEDDED_FILE_PATH) / csv_file)
+        # each object in the "message" column is a string representation of a dictionary
+        # So, we need to convert it to a dictionary
+        df["message"] = df["message"].apply(ast.literal_eval)
+        return pd.DataFrame(df["message"].tolist())
+
+    def plot_training_loss(self) -> None:
+        fig, ax = plt.subplots(figsize=(6.4, 4.8))
+        for _, item in self.data_df.iterrows():
+            training_df = item["training_df"]
+            ax.plot(training_df["epoch"], training_df["loss"], label=item["label"])
+            y_min = training_df["loss"].min()
+            x_min = training_df["epoch"][training_df["loss"].idxmin()]
+            ax.plot(x_min, y_min, "o", color=item["color"])
+            ax.text(
+                x_min,
+                y_min * 1.4,
+                f"({x_min:.2f}, {y_min:.2f})",
+                ha="center",
+                va="bottom",
+            )
+        ax.set_xlabel("epoch")
+        ax.set_ylabel("training loss")
+        ax.set_title("Learning Curve of the Model for Training Data")
+        ax.legend()
+        fig.show()
+
+
+learning_curve = LearningCurve(data)
+```
+
+# 深さ1の見出しで、中表紙を挿入できます
+
+## 箇条書きのスライドを作成
+
+- テーマ1を書く
+  - テーマ1の概要
+
+<br>
+
+- テーマ2を書く
+  - テーマ2の概要
+
+<br>
+
+- **太字にもできる**
+    - aaaa
+        - bbbb
+    - aaaa
+        - bbbb
+        - cccc
+
+## 画像をスライドに入れる
+
+![画像の説明をここに書く]({{< var EMBEDDED_FILES_PATH >}}\\elephant.jpg)
+
+## グラフをスライドにいれる
+
+```{python}
+#| fig-cap: 損失関数の値をエポック数に対してプロットしたグラフ
+"loss function value on the vertical axis and epoch number on the horizontal axis"
+learning_curve.plot_training_loss()
+```
+
+:::{.notes}
+ここに、スライドの補足情報を書くことができる
+:::
+
+## 数式をスライドに入れる
+
+例として、交差エントロピー損失関数を示す
+
+<br>
+
+$$
+L = -\frac{1}{N}\sum_{i=2}^{N}\log(P(t_i | t_1, t_2, ..., t_{i-1}))
+$$
+
+<br>
+
+$N$はトークン数
+
+$t_i$は$i$番目のトークン
+
+$P(t_i | t_1, t_2, ..., t_{i-1})$は、トークン列$t_1, t_2, ..., t_{i-1}$が与えられたときに、$i$番目のトークンが$t_i$であるとモデルが予測する確率
+
+## 表をスライドに入れる
+
+```{python}
+# | output: asis
+inference_result_df = pd.read_csv(
+    Path(EMBEDDED_FILE_PATH) / "inference_result.csv", dtype=str
+)
+df = inference_result_df.replace("\n", "", regex=True)
+
+tmp = df.query(
+    "(id == '001' or id == '009' or id == '011') and item == '相談種別' "
+    "or (id == '008' and (item == '相談者名' or item == '電話番号')) "
+    "or (id == '016' and item == '年齢')"
+).drop("type", axis=1)
+
+print(tmp.to_markdown(index=False))
+```
+
+## コードスニペット例をスライドに入れる
+
+`python`を`{}`で囲まずに書くと、コードを実行せずに表示できる
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+
+x = np.arange(0, 5, 0.1)
+y = np.sin(x)
+plt.plot(x, y)
+
+def f(x):
+    return x**2
+```
+
+## 横2列のレイアウト
+
+:::{.columns}
+::::{.column}
+```{python}
+#| fig-cap: 損失関数の値をエポック数に対してプロットしたグラフ
+"loss function value on the vertical axis and epoch number on the horizontal axis"
+learning_curve.plot_training_loss()
+```
+::::
+::::{.column}
+- 横にグラフを置いて、その横に説明を書ける
+
+<br>
+
+- 右列にもグラフや図を挿入することで、比較にも使える
+
+<br>
+
+- 横幅が狭いので、この形式では表は使いにくいかも
+::::
+:::
+
+## mermaidで作ったフローチャートをスライドに入れる
+
+- Quartoがqmdファイルから各ドキュメントを生成する流れ
+1. qmdファイルを用意
+2. Jupyterやknitrでコードブロックを処理
+3. 中間ファイルとしてmdファイルを生成
+4. pandocでmdファイルから以下のファイル形式に変換
+    - pdf
+    - html
+    - docx
+    - pptx
+
+```{mermaid}
+flowchart LR
+  A[qmd] --> B(Jupyter)
+  A --> C(knitr)
+  B --> D[md]
+  C --> D
+  D --> E(pandoc)
+  E --> F[pdf]
+  E --> G[html]
+  E --> H[docx]
+  E --> I[pptx]
+```
+
+## 引用を入れる
+
+- ここに引用を入れられる[@RepoCoder-GitHub]
+
+- 複数の引用を入れる[@Repoformer-GitHub] [@RepoHyper-GitHub] [@Bedrock-region]
+
+## 参考文献

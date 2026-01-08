@@ -1,0 +1,22 @@
+{
+    "name": "quarto-environment-base",
+    "build": {
+        "dockerfile": "Dockerfile",
+        "imageName": "vsc-quarto-env:latest",
+        "args": {
+            "REMOTE_USER": "vscode"
+        }
+    },
+    "remoteUser": "vscode",
+    "customizations": {
+        "vscode": {
+            "settings": {},
+            "extensions": [
+                "github.copilot",
+                "quarto.quarto",
+                "ms-toolsai.jupyter",
+                "ms-python.black-formatter"
+            ]
+        }
+    }
+}

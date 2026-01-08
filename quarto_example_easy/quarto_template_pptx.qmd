@@ -1,0 +1,143 @@
+---
+title: "Quartoで出力したスライド" # スライドのタイトル
+subtitle: "株式会社アイネス総合研究所" # スライドのサブタイトル
+date: today # スライドの日付を今日の日付にする
+date-format: "YYYY[年]M[月]D[日]"
+format: pptx # powerpoint形式で出力したいので、pptxを指定
+reference-doc: reference/template_for_pandoc.pptx
+output-file: Quartoで出力したスライド.pptx # 出力ファイル名を指定
+slide-level: 2 # マークダウンの深さ2の見出しをスライドタイトルになるように明示的に指定
+toc: true # 目次を表示する
+toc-depth: 2 # マークダウンの深さ3以下の見出しは目次に表示されない
+lang: ja # 目次や図表のキャプションを日本語にする
+bibliography: reference/reference.bib # 参考文献ファイルのパスを記載
+csl: reference/ieee-with-url.csl # 参考文献スタイルファイルのパスを記載
+---
+
+```{python}
+#| fig-cap: 損失関数の値をエポック数に対してプロットしたグラフ
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+from pathlib import Path
+```
+
+# 深さ1の見出しで、中表紙を挿入できる
+
+## 箇条書きのスライドを作成
+
+- テーマ1を書く
+  - テーマ1の概要
+
+<br>
+
+- テーマ2を書く
+  - テーマ2の概要
+
+<br>
+
+- **太字にもできる**
+    - aaaa
+        - bbbb
+    - aaaa
+        - bbbb
+        - cccc
+
+## 画像をスライドに入れる
+
+![画像の説明をここに書く](embedded_files\\elephant.jpg)
+
+## 数式をスライドに入れる
+
+例として、交差エントロピー損失関数を示す
+
+<br>
+
+$$
+L = -\frac{1}{N}\sum_{i=2}^{N}\log(P(t_i | t_1, t_2, ..., t_{i-1}))
+$$
+
+<br>
+
+$N$はトークン数
+
+$t_i$は$i$番目のトークン
+
+$P(t_i | t_1, t_2, ..., t_{i-1})$は、トークン列$t_1, t_2, ..., t_{i-1}$が与えられたときに、$i$番目のトークンが$t_i$であるとモデルが予測する確率
+
+## 表をスライドに入れる
+
+```{python}
+# | output: asis
+EMBEDDED_FILE_PATH = "embedded_files"
+
+inference_result_df = pd.read_csv(
+    Path(EMBEDDED_FILE_PATH) / "inference_result.csv", dtype=str
+)
+df = inference_result_df.replace("\n", "", regex=True)
+
+tmp = df.query(
+    "(id == '001' or id == '009' or id == '011') and item == '相談種別' "
+    "or (id == '008' and (item == '相談者名' or item == '電話番号')) "
+    "or (id == '016' and item == '年齢')"
+).drop("type", axis=1)
+
+print(tmp.to_markdown(index=False))
+```
+
+## 横2列のレイアウト
+
+:::{.columns}
+::::{.column}
+
+![画像の説明をここに書く](embedded_files\\elephant.jpg)
+
+::::
+::::{.column}
+- 横にグラフを置いて、その横に説明を書ける
+
+<br>
+
+- 右列にもグラフや図を挿入することで、比較にも使える
+
+<br>
+
+- 横幅が狭いので、この形式では表は使いにくいかも
+::::
+:::
+
+## mermaidで作ったフローチャートをスライドに入れる
+
+- Quartoがqmdファイルから各ドキュメントを生成する流れ
+1. qmdファイルを用意
+2. Jupyterやknitrでコードブロックを処理
+3. 中間ファイルとしてmdファイルを生成
+4. pandocでmdファイルから以下のファイル形式に変換
+    - pdf
+    - html
+    - docx
+    - pptx
+
+```{mermaid}
+flowchart LR
+  A[qmd] --> B(Jupyter)
+  A --> C(knitr)
+  B --> D[md]
+  C --> D
+  D --> E(pandoc)
+  E --> F[pdf]
+  E --> G[html]
+  E --> H[docx]
+  E --> I[pptx]
+```
+
+## 引用を入れる
+
+- ここに引用を入れられる[@RepoCoder-GitHub]
+
+<br>
+
+- 複数の引用を入れる[@Repoformer-GitHub] [@RepoHyper-GitHub] [@Bedrock-region]
+
+## 参考文献
