@@ -1,0 +1,298 @@
+---
+title: "Windows11上でvLLMを実行するための環境構築手順"
+author: 
+  - PKUTECH
+date: now
+date-format: "YYYY/MM/DD"
+format:
+    pdf:
+        toc: true
+        toc-depth: 1
+        number-sections: true
+        include-in-header:
+            text: |
+                \usepackage{fvextra}
+                \DefineVerbatimEnvironment{Highlighting}{Verbatim}{
+                  showspaces = false,
+                  showtabs = false,
+                  breaklines,
+                  commandchars=\\\{\}
+                }
+pdf-engine: lualatex
+documentclass: ltjsarticle
+---
+
+# vLLM実行方法
+
+1. 環境構築手順書で配置したvLLM_serverフォルダを開く
+
+2. フォルダ内で右クリックし、`その他のオプションを確認`を選択し、`ターミナルで開く`を選択
+
+3. カレントディレクトリ内にdocker-compose.ymlファイルがあることを確認
+
+```powershell
+PS> ls
+```
+
+docker-compose.ymlファイルが存在することを確認
+
+```powershell
+Mode                 LastWriteTime         Length Name
+----                 -------------         ------ ----
+-a---          2025/11/21    15:27            798 docker-compose.yml
+```
+
+4. 以下のコマンドを実行
+
+```powershell
+PS> wsl
+```
+
+5. docker-compose.ymlファイルを開き、実行したいモデル名を設定
+
+具体的には、以下の箇所に「モデルの探し方手順書」で控えておいたモデル名をコピー＆ペーストする
+
+```yaml
+services:
+  vllm:
+    image: vllm/vllm-openai:latest
+    ports:
+      - "8000:8000"
+    environment:
+      HUGGING_FACE_HUB_TOKEN: hf_xxxxxxxxxxxx # huggingfaceのアクセストークンを入力
+      HF_HUB_DISABLE_CACHE: 1
+      HF_HOME: "/tmp/hfcache"
+      MODEL: [ここに、huggingface上の正式なモデル名をコピー＆ペースト]
+<...省略...>
+```
+
+※ windowsからエディタやメモ帳を使って編集可能です。
+
+6. 以下のコマンドを実行する
+
+```bash
+$ sudo docker compose up
+```
+
+7. コマンド実行にLinuxのパスワードの入力を求められるので、環境構築手順書で設定したLinuxのパスワードを入力する
+
+```bash
+$ [sudo] password for <ユーザー名>: [ここに、パスワードを入力]
+```
+
+パスワード入力後、vLLMサーバーのスタートアップが始まる
+
+8. vLLMサーバーが起動するまで待つ。
+
+vLLM はモデルを初回起動時に自動ダウンロードする。最後のログで"Application startup complete."が表示されれば起動完了
+
+以下に、gemma-3-270m-itモデルを実行した場合のvLLM実行ログの例を示す。
+
+```bash
+pku_user@DESKTOP-RHV1L4F:/mnt/c/Users/pku_user/Desktop/vLLM$ sudo docker compose logs -f
+vllm-1  | INFO 11-12 18:20:51 [__init__.py:216] Automatically detected platform cuda.
+vllm-1  | (APIServer pid=7) INFO 11-12 18:20:48 [api_server.py:1839] vLLM API server version 0.11.0
+vllm-1  | (APIServer pid=7) INFO 11-12 18:20:48 [utils.py:233] non-default args: {'model_tag': 'google/gemma-3-270m-it', 'host': '0.0.0.0', 'model': 'google/gemma-3-270m-it', 'tokenizer': 'google/gemma-3-270m-it', 'max_num_seqs': 1}
+vllm-1  | (APIServer pid=7) INFO 11-12 18:20:55 [model.py:547] Resolved architecture: Gemma3ForCausalLM
+vllm-1  | (APIServer pid=7) `torch_dtype` is deprecated! Use `dtype` instead!
+vllm-1  | (APIServer pid=7) INFO 11-12 18:20:55 [model.py:1510] Using max model len 32768
+vllm-1  | (APIServer pid=7) INFO 11-12 18:20:56 [scheduler.py:205] Chunked prefill is enabled with max_num_batched_tokens=2048.
+vllm-1  | INFO 11-12 18:21:06 [__init__.py:216] Automatically detected platform cuda.
+vllm-1  | (EngineCore_DP0 pid=140) INFO 11-12 18:21:09 [core.py:644] Waiting for init message from front-end.
+vllm-1  | (EngineCore_DP0 pid=140) INFO 11-12 18:21:09 [core.py:77] Initializing a V1 LLM engine (v0.11.0) with config: model='google/gemma-3-270m-it', speculative_config=None, tokenizer='google/gemma-3-270m-it', skip_tokenizer_init=False, tokenizer_mode=auto, revision=None, tokenizer_revision=None, trust_remote_code=False, dtype=torch.bfloat16, max_seq_len=32768, download_dir=None, load_format=auto, tensor_parallel_size=1, pipeline_parallel_size=1, data_parallel_size=1, disable_custom_all_reduce=False, quantization=None, enforce_eager=False, kv_cache_dtype=auto, device_config=cuda, structured_outputs_config=StructuredOutputsConfig(backend='auto', disable_fallback=False, disable_any_whitespace=False, disable_additional_properties=False, reasoning_parser=''), observability_config=ObservabilityConfig(show_hidden_metrics_for_version=None, otlp_traces_endpoint=None, collect_detailed_traces=None), seed=0, served_model_name=google/gemma-3-270m-it, enable_prefix_caching=True, chunked_prefill_enabled=True, pooler_config=None, compilation_config={"level":3,"debug_dump_path":"","cache_dir":"","backend":"","custom_ops":[],"splitting_ops":["vllm.unified_attention","vllm.unified_attention_with_output","vllm.mamba_mixer2","vllm.mamba_mixer","vllm.short_conv","vllm.linear_attention","vllm.plamo2_mamba_mixer","vllm.gdn_attention","vllm.sparse_attn_indexer"],"use_inductor":true,"compile_sizes":[],"inductor_compile_config":{"enable_auto_functionalized_v2":false},"inductor_passes":{},"cudagraph_mode":[2,1],"use_cudagraph":true,"cudagraph_num_of_warmups":1,"cudagraph_capture_sizes":[4,2,1],"cudagraph_copy_inputs":false,"full_cuda_graph":false,"use_inductor_graph_partition":false,"pass_config":{},"max_capture_size":4,"local_cache_dir":null}
+vllm-1  | (EngineCore_DP0 pid=140) WARNING 11-12 18:21:09 [interface.py:381] Using 'pin_memory=False' as WSL is detected. This may slow down the performance.
+vllm-1  | (EngineCore_DP0 pid=140) W1112 18:21:09.810000 140 torch/utils/cpp_extension.py:2425] TORCH_CUDA_ARCH_LIST is not set, all archs for visible cards are included for compilation.
+vllm-1  | (EngineCore_DP0 pid=140) W1112 18:21:09.810000 140 torch/utils/cpp_extension.py:2425] If this is not desired, please set os.environ['TORCH_CUDA_ARCH_LIST'] to specific architectures.
+vllm-1  | [Gloo] Rank 0 is connected to 0 peer ranks. Expected number of connected peer ranks is : 0
+vllm-1  | [Gloo] Rank 0 is connected to 0 peer ranks. Expected number of connected peer ranks is : 0
+vllm-1  | [Gloo] Rank 0 is connected to 0 peer ranks. Expected number of connected peer ranks is : 0
+vllm-1  | [Gloo] Rank 0 is connected to 0 peer ranks. Expected number of connected peer ranks is : 0
+vllm-1  | [Gloo] Rank 0 is connected to 0 peer ranks. Expected number of connected peer ranks is : 0
+vllm-1  | [Gloo] Rank 0 is connected to 0 peer ranks. Expected number of connected peer ranks is : 0
+vllm-1  | (EngineCore_DP0 pid=140) INFO 11-12 18:21:10 [parallel_state.py:1208] rank 0 in world size 1 is assigned as DP rank 0, PP rank 0, TP rank 0, EP rank 0
+vllm-1  | (EngineCore_DP0 pid=140) INFO 11-12 18:21:11 [topk_topp_sampler.py:55] Using FlashInfer for top-p & top-k sampling.
+vllm-1  | (EngineCore_DP0 pid=140) INFO 11-12 18:21:11 [gpu_model_runner.py:2602] Starting to load model google/gemma-3-270m-it...
+vllm-1  | (EngineCore_DP0 pid=140) INFO 11-12 18:21:11 [gpu_model_runner.py:2634] Loading model from scratch...
+vllm-1  | (EngineCore_DP0 pid=140) INFO 11-12 18:21:11 [cuda.py:366] Using Flash Attention backend on V1 engine.
+vllm-1  | (EngineCore_DP0 pid=140) INFO 11-12 18:21:12 [weight_utils.py:392] Using model weights format ['*.safetensors']
+vllm-1  | (EngineCore_DP0 pid=140) INFO 11-12 18:21:27 [weight_utils.py:413] Time spent downloading weights for google/gemma-3-270m-it: 6.447728 seconds
+vllm-1  | (EngineCore_DP0 pid=140) INFO 11-12 18:21:28 [weight_utils.py:450] No model.safetensors.index.json found in remote.
+Loading safetensors checkpoint shards:   0% Completed | 0/1 [00:00<?, ?it/s]
+Loading safetensors checkpoint shards: 100% Completed | 1/1 [00:00<00:00,  5.98it/s]
+Loading safetensors checkpoint shards: 100% Completed | 1/1 [00:00<00:00,  5.98it/s]
+vllm-1  | (EngineCore_DP0 pid=140)
+vllm-1  | (EngineCore_DP0 pid=140) INFO 11-12 18:21:28 [default_loader.py:267] Loading weights took 0.18 seconds
+vllm-1  | (EngineCore_DP0 pid=140) INFO 11-12 18:21:28 [gpu_model_runner.py:2653] Model loading took 0.5327 GiB and 7.547590 seconds
+vllm-1  | (EngineCore_DP0 pid=140) INFO 11-12 18:21:32 [backends.py:548] Using cache directory: /root/.cache/vllm/torch_compile_cache/913e49897b/rank_0_0/backbone for vLLM's torch.compile
+vllm-1  | (EngineCore_DP0 pid=140) INFO 11-12 18:21:32 [backends.py:559] Dynamo bytecode transform time: 3.34 s
+vllm-1  | (EngineCore_DP0 pid=140) INFO 11-12 18:21:35 [backends.py:197] Cache the graph for dynamic shape for later use
+vllm-1  | (EngineCore_DP0 pid=140) INFO 11-12 18:21:37 [backends.py:218] Compiling a graph for dynamic shape takes 4.58 s
+vllm-1  | (EngineCore_DP0 pid=140) INFO 11-12 18:21:39 [monitor.py:34] torch.compile takes 7.92 s in total
+vllm-1  | (EngineCore_DP0 pid=140) INFO 11-12 18:21:40 [gpu_worker.py:298] Available KV cache memory: 27.96 GiB
+vllm-1  | (EngineCore_DP0 pid=140) INFO 11-12 18:21:41 [kv_cache_utils.py:1087] GPU KV cache size: 1,629,056 tokens
+vllm-1  | (EngineCore_DP0 pid=140) INFO 11-12 18:21:41 [kv_cache_utils.py:1091] Maximum concurrency for 32,768 tokens per request: 214.12x
+vllm-1  | (EngineCore_DP0 pid=140) 2025-11-12 18:21:41,462 - INFO - autotuner.py:256 - flashinfer.jit: [Autotuner]: Autotuning process starts ...
+vllm-1  | (EngineCore_DP0 pid=140) 2025-11-12 18:21:41,558 - INFO - autotuner.py:262 - flashinfer.jit: [Autotuner]: Autotuning process ends
+Capturing CUDA graphs (mixed prefill-decode, PIECEWISE): 100%|██████████| 3/3 [00:00<00:00, 26.47it/s]
+Capturing CUDA graphs (decode, FULL): 100%|██████████| 1/1 [00:33<00:00, 33.90s/it]
+vllm-1  | (EngineCore_DP0 pid=140) INFO 11-12 18:22:16 [gpu_model_runner.py:3480] Graph capturing finished in 35 secs, took 0.02 GiB
+vllm-1  | (EngineCore_DP0 pid=140) INFO 11-12 18:22:16 [core.py:210] init engine (profile, create kv cache, warmup model) took 47.67 seconds
+vllm-1  | (APIServer pid=7) INFO 11-12 18:22:19 [loggers.py:147] Engine 000: vllm cache_config_info with initialization after num_gpu_blocks is: 610897
+vllm-1  | (APIServer pid=7) INFO 11-12 18:22:19 [api_server.py:1634] Supported_tasks: ['generate']
+vllm-1  | (APIServer pid=7) WARNING 11-12 18:22:20 [model.py:1389] Default sampling parameters have been overridden by the model's Hugging Face generation config recommended from the model creator. If this is not intended, please relaunch vLLM instance with `--generation-config vllm`.
+vllm-1  | (APIServer pid=7) INFO 11-12 18:22:20 [serving_responses.py:137] Using default chat sampling params from model: {'top_k': 64, 'top_p': 0.95}
+vllm-1  | (APIServer pid=7) INFO 11-12 18:22:20 [serving_chat.py:139] Using default chat sampling params from model: {'top_k': 64, 'top_p': 0.95}
+vllm-1  | (APIServer pid=7) INFO 11-12 18:22:20 [serving_completion.py:76] Using default completion sampling params from model: {'top_k': 64, 'top_p': 0.95}
+vllm-1  | (APIServer pid=7) INFO 11-12 18:22:20 [api_server.py:1912] Starting vLLM API server 0 on http://0.0.0.0:8000
+vllm-1  | (APIServer pid=7) INFO 11-12 18:22:20 [launcher.py:34] Available routes are:
+vllm-1  | (APIServer pid=7) INFO 11-12 18:22:20 [launcher.py:42] Route: /openapi.json, Methods: GET, HEAD
+vllm-1  | (APIServer pid=7) INFO 11-12 18:22:20 [launcher.py:42] Route: /docs, Methods: GET, HEAD
+vllm-1  | (APIServer pid=7) INFO 11-12 18:22:20 [launcher.py:42] Route: /docs/oauth2-redirect, Methods: GET, HEAD
+vllm-1  | (APIServer pid=7) INFO 11-12 18:22:20 [launcher.py:42] Route: /redoc, Methods: GET, HEAD
+vllm-1  | (APIServer pid=7) INFO 11-12 18:22:20 [launcher.py:42] Route: /health, Methods: GET
+vllm-1  | (APIServer pid=7) INFO 11-12 18:22:20 [launcher.py:42] Route: /load, Methods: GET
+vllm-1  | (APIServer pid=7) INFO 11-12 18:22:20 [launcher.py:42] Route: /ping, Methods: POST
+vllm-1  | (APIServer pid=7) INFO 11-12 18:22:20 [launcher.py:42] Route: /ping, Methods: GET
+vllm-1  | (APIServer pid=7) INFO 11-12 18:22:20 [launcher.py:42] Route: /tokenize, Methods: POST
+vllm-1  | (APIServer pid=7) INFO 11-12 18:22:20 [launcher.py:42] Route: /detokenize, Methods: POST
+vllm-1  | (APIServer pid=7) INFO 11-12 18:22:20 [launcher.py:42] Route: /v1/models, Methods: GET
+vllm-1  | (APIServer pid=7) INFO 11-12 18:22:20 [launcher.py:42] Route: /version, Methods: GET
+vllm-1  | (APIServer pid=7) INFO 11-12 18:22:20 [launcher.py:42] Route: /v1/responses, Methods: POST
+vllm-1  | (APIServer pid=7) INFO 11-12 18:22:20 [launcher.py:42] Route: /v1/responses/{response_id}, Methods: GET
+vllm-1  | (APIServer pid=7) INFO 11-12 18:22:20 [launcher.py:42] Route: /v1/responses/{response_id}/cancel, Methods: POST
+vllm-1  | (APIServer pid=7) INFO 11-12 18:22:20 [launcher.py:42] Route: /v1/chat/completions, Methods: POST
+vllm-1  | (APIServer pid=7) INFO 11-12 18:22:20 [launcher.py:42] Route: /v1/completions, Methods: POST
+vllm-1  | (APIServer pid=7) INFO 11-12 18:22:20 [launcher.py:42] Route: /v1/embeddings, Methods: POST
+vllm-1  | (APIServer pid=7) INFO 11-12 18:22:20 [launcher.py:42] Route: /pooling, Methods: POST
+vllm-1  | (APIServer pid=7) INFO 11-12 18:22:20 [launcher.py:42] Route: /classify, Methods: POST
+vllm-1  | (APIServer pid=7) INFO 11-12 18:22:20 [launcher.py:42] Route: /score, Methods: POST
+vllm-1  | (APIServer pid=7) INFO 11-12 18:22:20 [launcher.py:42] Route: /v1/score, Methods: POST
+vllm-1  | (APIServer pid=7) INFO 11-12 18:22:20 [launcher.py:42] Route: /v1/audio/transcriptions, Methods: POST
+vllm-1  | (APIServer pid=7) INFO 11-12 18:22:20 [launcher.py:42] Route: /v1/audio/translations, Methods: POST
+vllm-1  | (APIServer pid=7) INFO 11-12 18:22:20 [launcher.py:42] Route: /rerank, Methods: POST
+vllm-1  | (APIServer pid=7) INFO 11-12 18:22:20 [launcher.py:42] Route: /v1/rerank, Methods: POST
+vllm-1  | (APIServer pid=7) INFO 11-12 18:22:20 [launcher.py:42] Route: /v2/rerank, Methods: POST
+vllm-1  | (APIServer pid=7) INFO 11-12 18:22:20 [launcher.py:42] Route: /scale_elastic_ep, Methods: POST
+vllm-1  | (APIServer pid=7) INFO 11-12 18:22:20 [launcher.py:42] Route: /is_scaling_elastic_ep, Methods: POST
+vllm-1  | (APIServer pid=7) INFO 11-12 18:22:20 [launcher.py:42] Route: /invocations, Methods: POST
+vllm-1  | (APIServer pid=7) INFO 11-12 18:22:20 [launcher.py:42] Route: /metrics, Methods: GET
+vllm-1  | (APIServer pid=7) INFO:     Started server process [7]
+vllm-1  | (APIServer pid=7) INFO:     Waiting for application startup.
+vllm-1  | (APIServer pid=7) INFO:     Application startup complete.
+```
+
+# 推論・評価の実行方法
+
+1. デスクトップ上の`vLLM_client`フォルダを開く
+
+2. フォルダ内で右クリックし、`その他のオプションを確認`を選択し、`ターミナルで開く`を選択
+
+2. PowerShellにスクリプト実行許可を付与
+
+```powershell
+PS> Set-ExecutionPolicy RemoteSigned -Scope Process
+```
+
+3. elyza-tasks-100の推論を実行
+
+```powershell
+PS> python src/infer.py --model_name [vllmで実行しているモデル名]
+```
+
+result/inferenceフォルダ内に<モデル名>.csvが生成され、1件処理が終わる毎に結果が追記されていく
+
+100件のelyza-tasks-100の推論が終わるまで待つ
+
+4. 推論結果の自動評価を実行
+
+```powershell
+PS> python src/evaluate.py --model_name [vllmで実行しているモデル名]
+```
+
+result/evaluationフォルダ内に<モデル名>.csvが生成され、1件処理が終わる毎に結果が追記されていく
+
+100件のelyza-tasks-100の評価が終わるまで待つ
+
+# vLLMサーバーの停止方法
+
+1. vLLMサーバーが起動しているターミナルでCtrl+Cを押下する
+
+2. 以下のコマンドを実行し、vLLMサーバーを停止
+
+```bash
+$ sudo docker compose stop
+```
+
+3. 次に別のモデルでvLLMサーバーを起動したい場合、`vLLM実行方法`手順に戻る
+
+# グラフ化の実行方法
+
+1. 今まで評価したモデルの精度・パフォーマンスをグラフ化
+
+```powershell
+PS> python src/visualize.py
+```
+
+`result/evaluation`フォルダ内にある各モデルのcsvファイルを集計し、グラフ化する
+
+`result/visualization`フォルダ内にグラフがプロットされた5つのpngファイルが生成される
+
+# ダウンロードしたモデルの削除方法
+
+vLLMではモデルの初回実行時にモデルのダウンロードを行い、キャッシュ用フォルダにモデルを保存する。
+しかし、実行したモデルが増えていくにつれ、キャッシュ用フォルダの容量が増えてディスクを圧迫していく。
+そのため、以降利用しないモデルについては削除する必要がある。
+
+1. `\\wsl.localhost\<インストールされたUbuntu名>\home\[ユーザー名]\vLLM_server`フォルダを開く
+
+2. フォルダ内で右クリックし、`その他のオプションを確認`を選択し、`ターミナルで開く`を選択
+
+3. wsl2を起動
+
+```powershell
+PS> wsl
+```
+
+4. コマンドラインがlinuxに切り替わるのを確認
+
+5. `vLLM_server`フォルダ内に`hfcache`フォルダが作成されていることを確認
+
+```bash
+$ ls
+```
+
+`hfcache`フォルダが表示されればOK
+
+```bash
+docker-compose.yml  hfcache
+```
+
+注意) この`hfcache`フォルダはvLLMコンテナ起動後と同時に自動作成されるもので、フォルダ共有時点では存在しない。
+
+2. `hfcache/hub`フォルダを開く
+
+```bash
+$ cd hfcache/hub
+```
+
+3. フォルダ内にmodels--<モデル名>フォルダが作成されていることを確認
+
+```bash
+$ ls
+```
+
+例えば、過去にgoogle/gemma-3-270m-itをダウンロードした場合、`hfcache/hub/models--google--gemma-3-270m-it`フォルダが作成されている
+
+```bash
+models--google--gemma-3-270b-it  models--google--gemma-3-1b-it ...
+```
+
+ここに、モデルのキャッシュデータが保存されている
+
+4. 削除したいモデルの`models--<モデル名>`フォルダを削除する
+
+以下のコマンドで削除可能
+
+```bash
+$ sudo rm -rf models--<モデル名>
+```

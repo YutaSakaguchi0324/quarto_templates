@@ -1,5 +1,5 @@
 # ベースイメージの指定
-FROM mcr.microsoft.com/devcontainers/python:3
+FROM mcr.microsoft.com/vscode/devcontainers/python:3.9
 
 # 必要なパッケージのインストール
 RUN apt-get update && apt-get install -y \

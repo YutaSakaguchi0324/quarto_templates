@@ -1,0 +1,253 @@
+---
+title: "Windows11上でvLLMを実行するための環境構築手順"
+author: 
+  - PKUTECH
+date: now
+date-format: "YYYY/MM/DD"
+format:
+    pdf:
+        toc: true
+        toc-depth: 1
+        number-sections: true
+        include-in-header:
+            text: |
+                \usepackage{fvextra}
+                \DefineVerbatimEnvironment{Highlighting}{Verbatim}{
+                  showspaces = false,
+                  showtabs = false,
+                  breaklines,
+                  commandchars=\\\{\}
+                }
+pdf-engine: lualatex
+documentclass: ltjsarticle
+---
+
+# 前提
+
+- GPUが搭載されているPC
+
+- Windows 11 環境
+
+- Python がインストール済み
+
+- Nvidia ドライバーがインストール済み
+
+# vLLM(サーバー側)の環境構築
+
+## wsl2のインストール
+
+1. PowerShellを管理者権限で開く
+
+2. 以下のコマンドを実行する
+
+```powershell
+PS> wsl --install
+```
+
+Ubuntuディストリビューションのインストールが開始される
+
+3. ユーザー名を設定
+
+```powershell
+C:\Windows\System32>wsl --install
+ダウンロードしています: Ubuntu
+インストールしています: Ubuntu
+ディストリビューションが正常にインストールされました。'wsl.exe -d Ubuntu' を使用して起動できます
+Ubuntu を起動しています...
+Provisioning the new WSL instance Ubuntu
+This might take a while...
+Create a default Unix user account: [ユーザー名]
+New password: [パスワード]
+Retype new password: [パスワード]
+```
+
+[ユーザー名]と[パスワード]に任意の文字列を入力する。[パスワード]はsudoコマンド実行時に入力を求められるので覚えておく。
+
+4. バスワード入力後、linuxディストリビューションに切り替わるのを確認
+
+5. PCを再起動する
+
+## docker-engineのインストール
+
+1. コマンドラインを開き、wsl2を起動
+
+```powershell
+PS> wsl
+```
+
+コマンドラインがlinuxに切り替わる
+
+2. Docker インストールスクリプトを取得
+
+```bash
+$ curl -fsSL https://get.docker.com -o get-docker.sh
+```
+
+3. Docker インストールスクリプトを実行
+
+```bash
+$ sudo sh get-docker.sh
+```
+
+Docker Desktop for Windowsの利用を推奨するメッセージが表示されるが無視してよい。20秒ほど待つとインストールが開始される。
+
+3. dockerの動作確認
+
+```bash
+$ sudo docker run hello-world
+```
+
+以下のメッセージが表示されれば、docker-engineのインストール成功
+
+```bash
+Hello from Docker!
+This message shows that your installation appears to be working correctly.
+
+To generate this message, Docker took the following steps:
+ 1. The Docker client contacted the Docker daemon.
+ 2. The Docker daemon pulled the "hello-world" image from the Docker Hub.
+    (amd64)
+ 3. The Docker daemon created a new container from that image which runs the
+    executable that produces the output you are currently reading.
+ 4. The Docker daemon streamed that output to the Docker client, which sent it
+    to your terminal.
+
+To try something more ambitious, you can run an Ubuntu container with:
+ $ docker run -it ubuntu bash
+
+Share images, automate workflows, and more with a free Docker ID:
+ https://hub.docker.com/
+
+For more examples and ideas, visit:
+ https://docs.docker.com/get-started/
+```
+
+## nvidia-container-toolkitのインストール
+
+1. PowerShellを開き、wslを起動
+
+```powershell
+PS> wsl
+```
+
+2. 以下のコマンドを実行
+
+```bash
+$ sudo apt-get update && sudo apt-get install -y --no-install-recommends \
+   curl \
+   gnupg2
+```
+
+2. 以下のコマンドを実行
+
+```bash
+$ curl -fsSL https://nvidia.github.io/libnvidia-container/gpgkey | sudo gpg --dearmor -o /usr/share/keyrings/nvidia-container-toolkit-keyring.gpg \
+  && curl -s -L https://nvidia.github.io/libnvidia-container/stable/deb/nvidia-container-toolkit.list | \
+    sed 's#deb https://#deb [signed-by=/usr/share/keyrings/nvidia-container-toolkit-keyring.gpg] https://#g' | \
+    sudo tee /etc/apt/sources.list.d/nvidia-container-toolkit.list
+```
+
+3. 以下のコマンドを実行
+
+```bash
+$ sudo apt-get update
+```
+
+4. 以下のコマンドを実行
+
+```bash
+$ export NVIDIA_CONTAINER_TOOLKIT_VERSION=1.18.0-1
+  sudo apt-get install -y \
+      nvidia-container-toolkit=${NVIDIA_CONTAINER_TOOLKIT_VERSION} \
+      nvidia-container-toolkit-base=${NVIDIA_CONTAINER_TOOLKIT_VERSION} \
+      libnvidia-container-tools=${NVIDIA_CONTAINER_TOOLKIT_VERSION} \
+      libnvidia-container1=${NVIDIA_CONTAINER_TOOLKIT_VERSION}
+```
+
+参考URL: `https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html#installing-the-nvidia-container-toolkit`
+
+
+## フォルダの用意
+
+1. 共有した`vLLM_server.zip`を解凍
+
+2. `vLLM_server`フォルダを`\\wsl.localhost\<インストールされたUbuntu名>\home\[ユーザー名]`フォルダ内に配置
+
+## huggingfaceのアクセストークンを設定
+
+`vLLM_server`フォルダ内の`docker-compose.yml`ファイルを開き、huggingfaceのアクセストークンを設定
+
+具体的には、下記のアクセストークンの取得方法に従って取得したアクセストークンをコピー＆ペーストする
+
+```yaml
+services:
+  vllm:
+    image: vllm/vllm-openai:latest
+    ports:
+      - "8000:8000"
+    environment:
+      HUGGING_FACE_HUB_TOKEN: [ここに、huggingfaceのアクセストークンをコピー＆ペースト]
+      HF_HUB_DISABLE_CACHE: 1
+      HF_HOME: "/tmp/hfcache"
+      MODEL: "google/gemma-3-1b-it" # ここのモデルはelyza-tasks-100実行手順書で随時変更する
+<...省略...>
+```
+
+※ windowsからエディタやメモ帳を使って編集可能です。
+
+※ huggingfaceのアクセストークンの取得方法は以下のURLを参照
+
+`https://monomonotech.jp/kurage/memo/m250108_huggingface_get_token`
+
+# pythonの仮想環境(クライアント側)を構築
+
+## フォルダの用意
+
+1. 共有した`vLLM_client.zip`を解凍し、`vLLM_client`フォルダをデスクトップ上に配置する
+
+2. デスクトップ上の`vLLM_client`フォルダを開く
+
+3. フォルダ内で右クリックし、`その他のオプションを確認`を選択し、`ターミナルで開く`を選択
+
+## pythonの仮想環境を構築
+
+1. 仮想環境を作成
+
+```powershell
+PS> python -m venv vllm_env
+```
+
+2. PowerShellにスクリプト実行許可を付与
+
+```powershell
+PS> Set-ExecutionPolicy RemoteSigned -Scope Process
+```
+
+3. 仮想環境を有効化
+
+```powershell
+PS> .\vllm_env\Scripts\Activate
+```
+
+4. 仮想環境にライブラリをインストール
+
+```powershell
+PS> pip install -r requirements.txt
+```
+
+5. AOAIのAPIキーとエンドポイントを設定
+
+`vLLM_client`フォルダ内の`.env`ファイルを開き、以下のように設定
+
+```bash
+AZURE_OPENAI_API_KEY=[ここに、AOAIのAPIキーを入力]
+AZURE_OPENAI_ENDPOINT=[ここに、AOAIのエンドポイントを入力]
+AZURE_OPENAI_API_VERSION="2025-01-01-preview"
+AZURE_OPENAI_DEPLOYMENT_NAME="gpt-4.1"
+```
+
+AOAIのAPIキーとエンドポイントの取得方法は以下のURLを参照
+
+`https://www.desknets.com/neo/download/doc/chatgpt/chatgpt_azure.html`
+
+以上で、vLLMサーバーおよびクライアント環境の構築が完了します。
